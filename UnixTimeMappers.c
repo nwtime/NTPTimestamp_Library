@@ -67,7 +67,6 @@ int isotime_to_unixtime(const char *isotime, double *unix_time)
 {
     struct tm utc;
     double fraction = 0.0;
-    long timezone_offset = 0;
     char zone = '\0';
     int zone_hour = 0;
     int zone_minute = 0;
@@ -133,10 +132,10 @@ int isotime_to_unixtime(const char *isotime, double *unix_time)
     if (seconds == (time_t)-1) {
         return -1;
     }
-
-    timezone_offset = zone == 'Z' ? 0 :
-                      (zone == '+' ? 1 : -1) *
-                      (zone_hour * 3600L + zone_minute * 60L);
+    long timezone_offset = zone == 'Z'
+                               ? 0
+                               : (zone == '+' ? 1 : -1) *
+                                 (zone_hour * 3600L + zone_minute * 60L);
     *unix_time = (double)seconds - (double)timezone_offset + fraction;
     return 0;
 }
