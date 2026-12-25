@@ -203,10 +203,10 @@ NtpOffsetAndDelay calculate_NTP_offset_and_delay(const char *t1,
     NtpOffsetAndDelay result = {NAN, NAN};
     double unix1, unix2, unix3, unix4;
 
-    if (isotime_to_unixtime(t1, &unix1) != 0 ||
-        isotime_to_unixtime(t2, &unix2) != 0 ||
-        isotime_to_unixtime(t3, &unix3) != 0 ||
-        isotime_to_unixtime(t4, &unix4) != 0) {
+    if (isotime_to_unixtime(t1, &unix1) == false ||
+        isotime_to_unixtime(t2, &unix2) == false ||
+        isotime_to_unixtime(t3, &unix3) == false ||
+        isotime_to_unixtime(t4, &unix4) == false) {
         return result;
     }
 

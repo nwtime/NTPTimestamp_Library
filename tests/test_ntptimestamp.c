@@ -14,9 +14,9 @@ int main(void)
     NtpTimestamp before;
     NtpOffsetAndDelay result;
 
-    assert(isotime_to_unixtime("1970-01-01T00:00:00Z", &unix) == 0);
+    assert(isotime_to_unixtime("1970-01-01T00:00:00Z", &unix) == true);
     assert(unix == 0.0);
-    assert(unixtime_to_isodatetime(0.0, iso, sizeof(iso)) == 0);
+    assert(unixtime_to_isodatetime(0.0, iso, sizeof(iso)) == true);
     assert(strcmp(iso, "1970-01-01T00:00:00+00:00") == 0);
 
     ntp = unix_to_ntp_time(0.0);

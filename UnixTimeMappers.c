@@ -34,6 +34,7 @@
 #include <string.h>
 #include <time.h>
 #include <ctype.h>
+#include <stdbool.h>
 
 /**
  * Convert a Unix timestamp to an ISO 8601 datetime string.
@@ -44,7 +45,7 @@
  * @return 0 on success, -1 on error.
  */
 
-int unixtime_to_isodatetime(double unix_time, char *buffer, size_t buffer_size)
+bool unixtime_to_isodatetime(double unix_time, char *buffer, size_t buffer_size)
 {
     time_t seconds;
     struct tm utc;
@@ -53,7 +54,7 @@ int unixtime_to_isodatetime(double unix_time, char *buffer, size_t buffer_size)
     int written;
 
     if (buffer == NULL || buffer_size == 0 || !isfinite(unix_time)) {
-        return -1;
+        return false;
     }
 
     seconds = (time_t)floor(unix_time);
@@ -64,13 +65,13 @@ int unixtime_to_isodatetime(double unix_time, char *buffer, size_t buffer_size)
         microseconds = 0;
     }
     if (gmtime_r(&seconds, &utc) == NULL) {
-        return -1;
+        return false;
     }
 
     written = (int)strftime(buffer, buffer_size, "%Y-%m-%dT%H:%M:%S",
                             &utc);
     if (written <= 0) {
-        return -1;
+        return false;
     }
     if (microseconds != 0) {
         char fraction_text[8];
@@ -83,17 +84,17 @@ int unixtime_to_isodatetime(double unix_time, char *buffer, size_t buffer_size)
         }
         fraction_text[digits] = '\0';
         if ((size_t)written + 1 + digits + 7 > buffer_size) {
-            return -1;
+            return false;
         }
         buffer[written++] = '.';
         memcpy(buffer + written, fraction_text, (size_t)digits);
         written += digits;
     }
     if ((size_t)written + 7 > buffer_size) {
-        return -1;
+        return false;
     }
     memcpy(buffer + written, "+00:00", 7);
-    return 0;
+    return true;
 }
 
 /**
@@ -103,7 +104,7 @@ int unixtime_to_isodatetime(double unix_time, char *buffer, size_t buffer_size)
  * @param unix_time The Unix timestamp to store the result.
  * @return 0 on success, -1 on error.
  */
-int isotime_to_unixtime(const char *isotime, double *unix_time)
+bool isotime_to_unixtime(const char *isotime, double *unix_time)
 {
     struct tm utc;
     double fraction = 0.0;
@@ -117,7 +118,7 @@ int isotime_to_unixtime(const char *isotime, double *unix_time)
     char fraction_text[7];
 
     if (isotime == NULL || unix_time == NULL) {
-        return -1;
+        return false;
     }
 
     memset(&utc, 0, sizeof(utc));
@@ -128,7 +129,7 @@ int isotime_to_unixtime(const char *isotime, double *unix_time)
                      &year, &month, &day, &hour, &minute, &second,
                      &consumed);
     if (scanned != 6) {
-        return -1;
+        return false;
     }
 
     if (isotime[consumed] == '.') {
@@ -150,15 +151,15 @@ int isotime_to_unixtime(const char *isotime, double *unix_time)
         consumed++;
     } else if (sscanf(isotime + consumed, " %c%2d:%2d",
                       &zone, &zone_hour, &zone_minute) != 3) {
-        return -1;
+        return false;
     }
 
     if (zone != 'Z' && zone != '+' && zone != '-') {
-        return -1;
+        return false;
     }
     if (isotime[consumed] != '\0' && zone == 'Z' &&
         isotime[consumed] != '\0') {
-        return -1;
+        return false;
     }
 
     utc.tm_year = year - 1900;
@@ -170,14 +171,14 @@ int isotime_to_unixtime(const char *isotime, double *unix_time)
     utc.tm_isdst = 0;
     seconds = timegm(&utc);
     if (seconds == (time_t)-1) {
-        return -1;
+        return false;
     }
     long timezone_offset = zone == 'Z'
                                ? 0
                                : (zone == '+' ? 1 : -1) *
                                  (zone_hour * 3600L + zone_minute * 60L);
     *unix_time = (double)seconds - (double)timezone_offset + fraction;
-    return 0;
+    return true;
 }
 
 /**
@@ -188,7 +189,7 @@ int isotime_to_unixtime(const char *isotime, double *unix_time)
  * @param buffer_size The size of the buffer.
  * @return 0 on success, -1 on error.
  */
-int unix_time_to_iso_datetime(double unix_time, char *buffer,
+bool unix_time_to_iso_datetime(double unix_time, char *buffer,
                               size_t buffer_size)
 {
     return unixtime_to_isodatetime(unix_time, buffer, buffer_size);
@@ -201,7 +202,7 @@ int unix_time_to_iso_datetime(double unix_time, char *buffer,
  * @param unix_time The Unix timestamp to store the result.
  * @return 0 on success, -1 on error.
  */
-int iso_datetime_to_unix_time(const char *isotime, double *unix_time)
+bool iso_datetime_to_unix_time(const char *isotime, double *unix_time)
 {
     return isotime_to_unixtime(isotime, unix_time);
 }

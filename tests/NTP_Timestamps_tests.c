@@ -14,7 +14,7 @@ static void display_time_info(const char *iso_time)
     NtpTimestamp ntp_time;
     double converted_unix_time;
 
-    assert(isotime_to_unixtime(iso_time, &unix_time) == 0);
+    assert(isotime_to_unixtime(iso_time, &unix_time) == true);
     ntp_time = unix_to_ntp_time(unix_time);
     era = get_NTP_era(unix_time);
     converted_unix_time = ntp_to_unix_time(&ntp_time, (int)era);
