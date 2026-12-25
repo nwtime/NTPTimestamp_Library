@@ -1,13 +1,56 @@
+/*
+ * Copyright (c) Network Time Foundation 2026
+ * All Rights Reserved
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above
+ *    copyright notice, this list of conditions and the following
+ *    disclaimer in the documentation and/or other materials provided
+ *    with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
+ * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHORS OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+ * OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+ * LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+ * USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+ * DAMAGE.
+ */
+
 #include "NtpMappers.h"
 
 #include "UnixTimeMappers.h"
 
 #include <math.h>
 
+/**
+ * Check if the high bit (bit 31) of the NTP seconds is set.
+ *
+ * @param ntp_seconds The NTP seconds value to check.
+ * @return true if the high bit is set, false otherwise.
+ */
+
 bool check_high_bit_set(uint32_t ntp_seconds)
 {
     return (ntp_seconds & UINT32_C(0x80000000)) != 0;
 }
+
+/**
+ * Subtract two NTP seconds values, taking into account wrap-around.
+ *
+ * @param tb The later NTP seconds value.
+ * @param ta The earlier NTP seconds value.
+ * @return The difference in seconds, accounting for wrap-around.
+ */
 
 int64_t subtract_ntp_seconds(uint32_t tb, uint32_t ta)
 {
@@ -20,6 +63,14 @@ int64_t subtract_ntp_seconds(uint32_t tb, uint32_t ta)
     }
     return difference;
 }
+
+/**
+ * Subtract two NTP timestamps, taking into account wrap-around.
+ *
+ * @param tb The later NTP timestamp.
+ * @param ta The earlier NTP timestamp.
+ * @return The difference in seconds, accounting for wrap-around.
+ */
 
 double subtract_ntp_times(const NtpTimestamp *tb, const NtpTimestamp *ta)
 {
@@ -36,6 +87,12 @@ double subtract_ntp_times(const NtpTimestamp *tb, const NtpTimestamp *ta)
            (double)fraction_difference / (double)UINT32_MODULUS;
 }
 
+/**
+ * Convert a Unix timestamp to an NTP timestamp.
+ *
+ * @param unix_time The Unix timestamp to convert.
+ * @return The corresponding NTP timestamp.
+ */
 NtpTimestamp unix_to_ntp_time(double unix_time)
 {
     double whole = floor(unix_time);
@@ -52,6 +109,20 @@ NtpTimestamp unix_to_ntp_time(double unix_time)
         (uint32_t)llround(fraction * (double)UINT32_MODULUS));
 }
 
+/**
+*   Converts NTP time to system time (seconds since Unix epoch).
+*   This function takes into account the era of the NTP time to handle wrap-around
+*   but requires the era to be provided as an argument.
+
+*   NOTE: The era is found by calculating the era of the unix time,
+*   which is the number of times the NTP time has wrapped around since 1900-01-01 00:00:00.0000.
+*   However since you get the NTP era from the UNIX time, it is not clear that this conversion is useful,
+*   since the era is not known when you only have the NTP time.
+ *
+ * @param ntp_time The NTP timestamp to convert.
+ * @param era The era of the NTP timestamp.
+ * @return The corresponding Unix timestamp.
+ */
 double ntp_to_unix_time(const NtpTimestamp *ntp_time, int era)
 {
     int64_t unix_seconds;
@@ -67,11 +138,28 @@ double ntp_to_unix_time(const NtpTimestamp *ntp_time, int era)
     return (double)unix_seconds + unix_fraction;
 }
 
+/**
+ * Get the NTP era for a given Unix timestamp.
+ *
+ * @param unix_time The Unix timestamp to evaluate.
+ * @return The NTP era corresponding to the Unix timestamp.
+ */
+
 int64_t get_NTP_era(double unix_time)
 {
     return (int64_t)floor((unix_time + (double)NTP_DELTA)
                           / (double)UINT32_MODULUS);
 }
+
+/**
+ * Calculate the offset and delay between two pairs of NTP timestamps.
+ *
+ * @param t1 The first timestamp (client send time).
+ * @param t2 The second timestamp (server receive time).
+ * @param t3 The third timestamp (server send time).
+ * @param t4 The fourth timestamp (client receive time).
+ * @return A structure containing the calculated offset and delay.
+ */
 
 NtpOffsetAndDelay calculate_offset_and_delay(const NtpTimestamp *t1,
                                               const NtpTimestamp *t2,
@@ -96,6 +184,16 @@ NtpOffsetAndDelay calculate_offset_and_delay(const NtpTimestamp *t1,
     result.delay = t41 - t32;
     return result;
 }
+
+/**
+ * Calculate the offset and delay between two pairs of NTP timestamps given as ISO 8601 strings.
+ *
+ * @param t1 The first timestamp (client send time) as an ISO 8601 string.
+ * @param t2 The second timestamp (server receive time) as an ISO 8601 string.
+ * @param t3 The third timestamp (server send time) as an ISO 8601 string.
+ * @param t4 The fourth timestamp (client receive time) as an ISO 8601 string.
+ * @return A structure containing the calculated offset and delay.
+ */
 
 NtpOffsetAndDelay calculate_NTP_offset_and_delay(const char *t1,
                                                   const char *t2,
