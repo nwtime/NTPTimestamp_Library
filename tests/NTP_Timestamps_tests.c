@@ -111,6 +111,13 @@ int main(void)
         "2036-02-07T06:28:15Z");
     printf("offset = %.6f delay = %.6f\n", result.offset, result.delay);
 
+    result = calculate_NTP_offset_and_delay(
+    "2104-02-26T09:42:26Z",
+    "2104-02-26T09:42:22Z",
+    "2104-02-26T09:42:23Z",
+    "2104-02-26T09:42:29Z");
+    printf("offset = %.6f delay = %.6f\n", result.offset, result.delay);
+
     unix_time = 3.14;
     ntp_time = unix_to_ntp_time(unix_time);
     printf("ux = %.6f ntp.seconds = %u ntp.fraction = %u\n",

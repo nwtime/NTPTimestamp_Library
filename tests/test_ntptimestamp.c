@@ -25,7 +25,7 @@ int main(void)
 
     before = ntp_timestamp_create(UINT32_C(0x80000000), 0);
     ntp = ntp_timestamp_create(UINT32_C(0x00000001), 0);
-    assert(subtract_ntp_seconds(ntp.seconds, before.seconds) == 2147483649LL);
+    assert(subtract_ntp_seconds(ntp.seconds, before.seconds) == -2147483647LL);
 
     result = calculate_offset_and_delay(
         &(NtpTimestamp){0, 0},

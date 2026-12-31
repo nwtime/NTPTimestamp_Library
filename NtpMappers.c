@@ -56,6 +56,14 @@ int64_t subtract_ntp_seconds(uint32_t tb, uint32_t ta)
 {
     int64_t difference = (int64_t)tb - (int64_t)ta;
 
+    /* If the absolute difference is less than 2^31, return it directly.
+     * This handles the case where there is no wrap-around and is in mid-era.
+     */
+    if (__builtin_llabs(difference) < (UINT64_C(1) << 31)) {
+        return  difference;
+    }
+
+    /* Adjust a difference that crosses a 32-bit NTP seconds rollover. */
     if (check_high_bit_set(tb) && !check_high_bit_set(ta)) {
         difference -= (int64_t)UINT32_MODULUS;
     } else if (!check_high_bit_set(tb) && check_high_bit_set(ta)) {
